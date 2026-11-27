@@ -121,6 +121,10 @@ function hasDocAbove(fn, sf, text) {
   return sf.getLineAndCharacterOfPosition(anchor.getStart(sf)).line - commentEnd === 1;
 }
 
+// Returns one function's metrics: name, line, length, argument count, nesting
+// depth, cyclomatic complexity and whether a comment sits directly above it.
+// Length includes nested functions; nesting and complexity do not, as those
+// are measured separately.
 function measure(fn, sf, text) {
   let nesting = 0, complexity = 1;
   const walk = (node, depth) => {
