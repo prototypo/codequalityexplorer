@@ -54,6 +54,7 @@ function warn(path, err) {
   console.error(`warning: skipping ${path}: ${err.message}`);
 }
 
+// Yields the supported source files for each path (a file itself, or the sorted files under a directory, skipping excluded directories); unreadable paths are warned about and skipped.
 function* sourceFiles(paths) {
   for (const raw of paths) {
     let stats;
