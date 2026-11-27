@@ -116,6 +116,7 @@ def test_js_nested_callback_is_its_own_record(js_entries):
 
 
 def test_ts_functions_present(ts_entries):
+    """The distinct function names reported for the TypeScript fixture match this list, with none missing and no unexpected name."""
     names = {e["name"] for e in ts_entries}
     assert names == {
         "constructor",
