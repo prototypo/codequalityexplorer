@@ -1,9 +1,11 @@
+from functools import partial
 import json
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from script_helpers import by_name, run_script
 
 SCRIPT = Path(__file__).parent / "function_metrics.py"
 
@@ -109,20 +111,8 @@ def _build_fixture():
     return "\n".join(lines) + "\n"
 
 
-def _run_script(*paths):
-    result = subprocess.run(
-        [sys.executable, str(SCRIPT), *[str(p) for p in paths]],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return json.loads(result.stdout)
-
-
-def _by_name(entries, name):
-    matches = [e for e in entries if e["name"] == name]
-    assert len(matches) == 1, f"expected exactly one entry for {name!r}, got {matches}"
-    return matches[0]
+_run_script = partial(run_script, sys.executable, SCRIPT)
+_by_name = by_name
 
 
 @pytest.fixture(scope="module")

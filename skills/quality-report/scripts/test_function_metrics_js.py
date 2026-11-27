@@ -1,9 +1,11 @@
+from functools import partial
 import json
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from script_helpers import by_name, run_script
 
 SCRIPT = Path(__file__).parent / "function_metrics.mjs"
 FIXTURES = Path(__file__).resolve().parents[3] / "test-fixtures" / "javascript"
@@ -29,20 +31,8 @@ def _typescript_available():
 pytestmark = pytest.mark.skipif(not _typescript_available(), reason=SKIP_REASON)
 
 
-def _run_script(*paths):
-    result = subprocess.run(
-        [NODE, str(SCRIPT), *[str(p) for p in paths]],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return json.loads(result.stdout)
-
-
-def _by_name(entries, name):
-    matches = [e for e in entries if e["name"] == name]
-    assert len(matches) == 1, f"expected exactly one entry for {name!r}, got {matches}"
-    return matches[0]
+_run_script = partial(run_script, NODE, SCRIPT)
+_by_name = by_name
 
 
 @pytest.fixture(scope="module")
