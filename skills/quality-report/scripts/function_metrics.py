@@ -44,6 +44,14 @@ def count_args(node):
     return count
 
 
+def child_blocks(stmt):
+    """Return the non-empty statement lists nested directly inside stmt (bodies, else/finally, handlers, match cases)."""
+    blocks = [getattr(stmt, name, None) for name in ("body", "orelse", "finalbody")]
+    blocks += [h.body for h in getattr(stmt, "handlers", None) or []]
+    blocks += [c.body for c in getattr(stmt, "cases", None) or []]
+    return [block for block in blocks if block]
+
+
 def compute_nesting(node):
     """Return the deepest block nesting inside node, counting an elif as the same level as its if."""
     def walk_if_chain(if_node, depth):
@@ -72,14 +80,8 @@ def compute_nesting(node):
                 continue
             new_depth = depth + 1 if isinstance(stmt, NESTING_TYPES) else depth
             local_max = max(local_max, new_depth)
-            for field_name in ("body", "orelse", "finalbody"):
-                block = getattr(stmt, field_name, None)
-                if block:
-                    local_max = max(local_max, walk(block, new_depth))
-            for handler in getattr(stmt, "handlers", None) or []:
-                local_max = max(local_max, walk(handler.body, new_depth))
-            for case in getattr(stmt, "cases", None) or []:
-                local_max = max(local_max, walk(case.body, new_depth))
+            for block in child_blocks(stmt):
+                local_max = max(local_max, walk(block, new_depth))
         return local_max
 
     return walk(node.body, 0)
