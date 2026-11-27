@@ -1,6 +1,6 @@
 ## Agent routing
 
-The project-manager uses the standard agents by default. The heavy variants run on a larger model and cost more per call, so use them only where these rules say.
+The orchestrator (the main session) uses the standard agents by default. The heavy variants run on a larger model and cost more per call, so use them only where these rules say.
 
 ### developer-heavy
 
@@ -33,7 +33,9 @@ Use `security-reviewer-heavy` instead of `security-reviewer` when the diff:
 ### Limits
 
 - If `developer-heavy` fails the same gate twice for the same finding, stop and report to the user. Do not keep looping.
-- The code-reviewer, tester, and documenter have no heavy variants.
+- Once a task moves to `developer-heavy`, it stays there for later fix rounds.
+- Never run two developers on the same file at the same time.
+- The code-reviewer and documenter have no heavy variants.
 
 ## Feature workflow (mandatory)
 
@@ -50,20 +52,24 @@ that request.
    `mattpocock-skills:research`.
 2. **Plan** — enter plan mode; get the plan approved before touching
    code.
-3. **Delegate** — hand the approved plan to the `project-manager`
-   agent. The PM runs the pipeline: `developer` implements via
-   `mattpocock-skills:tdd` (test-first; red-green-refactor) →
-   `code-reviewer` gate → `security-reviewer` gate; failed gates
-   route fixes back to the `developer` until both PASS.
+3. **Delegate** — the main session is the orchestrator: it runs the
+   pipeline itself and the `developer` writes all source code. Brief
+   the `developer` (or `developer-heavy`, per Agent routing) with the
+   task, the files, and "work test-first: write the failing test, see
+   it fail, then make it pass". Then start the `code-reviewer` and the
+   `security-reviewer` (or `security-reviewer-heavy`) in parallel on
+   the change. On any FAIL, relay every finding verbatim to the
+   developer, then run both reviewers again, until both PASS.
 4. **Review** — run `mattpocock-skills:code-review` against the
    merge-base (Standards axis + Spec axis vs the approved plan);
-   route confirmed findings back through the `project-manager`.
-5. **Commit** — `tester` runs the full test suite(s) (both repos if
-   the change touches both) and commits per repo only when everything
-   passes; then `documenter` updates docs (including
+   route confirmed findings back through step 3.
+5. **Document** — `documenter` updates docs (including
    `docs/integration-contract.md` if the handoff changed).
-6. **Verify** — invoke `superpowers:verification-before-completion`:
-   show fresh test output before claiming the feature is done.
+6. **Verify and commit** — invoke
+   `superpowers:verification-before-completion`: run the full test
+   suite(s) (both repos if the change touches both) and show the fresh
+   output. Commit per repo, code and docs together, only when
+   everything passes; a test failure goes back to step 3.
 
 ## Bug workflow
 
@@ -71,6 +77,5 @@ Bugs skip Grill/Plan. Diagnose first via
 `mattpocock-skills:diagnosing-bugs` (reproduce before you touch
 code), then enter the pipeline at **Delegate**: the `developer`
 turns the reproduction into a failing test, fixes it, and the same
-gates (code-reviewer → security-reviewer → tester → documenter)
-apply.
+steps from Delegate onward apply.
 

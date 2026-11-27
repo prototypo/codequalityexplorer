@@ -38,7 +38,7 @@ Measures the target codebase against thresholds for cyclomatic complexity (> 10)
 
 ### /quality-improve
 
-The plugin ships eight agents (developer, developer-heavy, code-reviewer, security-reviewer, security-reviewer-heavy, tester, documenter, project-manager); `/quality-improve` reads `CODE_QUALITY.md` and fixes exactly ONE finding — the top open one, using four of them (developer, code-reviewer, security-reviewer, tester) to fix through review gates. Requires the Agent tool. Marks the finding `[x]` on success or `[!]` blocked and reverts on failure. Stops for review after each finding. On the first fix of a report it asks whether to create a branch (default `quality-improvements`) and remembers the answer — yes or no — for the rest of that report.
+The plugin ships six agents (developer, developer-heavy, code-reviewer, security-reviewer, security-reviewer-heavy, documenter); `/quality-improve` reads `CODE_QUALITY.md` and fixes exactly ONE finding — the top open one, using three of them (developer, code-reviewer, security-reviewer) to fix through review gates, then runs the tests itself. Requires the Agent tool. Marks the finding `[x]` on success or `[!]` blocked and reverts on failure. Stops for review after each finding. On the first fix of a report it asks whether to create a branch (default `quality-improvements`) and remembers the answer — yes or no — for the rest of that report.
 
 ## Tools
 
@@ -118,7 +118,7 @@ quality have no per-item 🟡 — an item either is or is not.
 And for argument count, threshold 5: 15 of 200 functions at 6 arguments
 gives 92.5% — between that row's 90% and 95% bands → 🟡 92.5% pass.
 
-Subagents come from [Claude Dev Pipeline](https://github.com/prototypo/claude-dev-pipeline).
+Subagents come from [Claude Dev Pipeline](https://github.com/prototypo/claude-dev-pipeline), minus its project-manager and tester: the main session orchestrates the agents, runs the tests, and commits.
 
 The agents are generic and need adjusting for your own project — its test commands, conventions, and security-critical paths. You can ask Claude to do that for you. For this plugin to work well, give your project a `CLAUDE.md` that follows the sample in [Claude Dev Pipeline](https://github.com/prototypo/claude-dev-pipeline); it tells the agents how to route work (for example, when to use the heavy developer and security-reviewer variants).
 
