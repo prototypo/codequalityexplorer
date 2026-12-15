@@ -1,6 +1,6 @@
 {
   "name": "codequalityexplorer",
-  "description": "Code quality reporting and guided improvement for Python, Rust, JavaScript and TypeScript",
+  "description": "Code quality reporting and guided improvement for Python, Rust, JavaScript, TypeScript and Go",
   "version": "0.8.0",
   "license": "MIT",
   "author": {

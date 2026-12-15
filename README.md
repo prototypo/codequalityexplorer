@@ -1,6 +1,6 @@
 # Code Quality Explorer
 
-A Claude Code plugin that measures code quality in Python, Rust, JavaScript and TypeScript codebases and helps fix the problems it finds, one at a time.
+A Claude Code plugin that measures code quality in Python, Rust, Go, JavaScript and TypeScript codebases and helps fix the problems it finds, one at a time.
 
 ## Installation
 
@@ -26,6 +26,7 @@ Run `/quality-report` first to measure your target codebase. It reads the code a
 The supported languages so far are:
 
 - Rust
+- Go
 - Python
 - JavaScript
 - TypeScript
@@ -34,7 +35,7 @@ Please add an issue if you want additional language support.
 
 ### /quality-report
 
-Measures the target codebase against thresholds for cyclomatic complexity (> 10), function length (> 50 lines), nesting depth (> 4), argument count (> 5), code duplication (blocks ≥ 5 lines), dead code (uncalled functions), error-handling smells (Rust: `unwrap()`/`expect()` outside tests; Python: bare `except:`; JavaScript/TypeScript: empty or swallowing `catch`), file size (> 500 lines), comment quality (docstrings must say WHAT, not HOW), and reusability (duplicated logic that should be one shared function). Writes a ranked `CODE_QUALITY.md` in the target repo root. Never modifies code.
+Measures the target codebase against thresholds for cyclomatic complexity (> 10), function length (> 50 lines), nesting depth (> 4), argument count (> 5), code duplication (blocks ≥ 5 lines), dead code (uncalled functions), error-handling smells (Rust: `unwrap()`/`expect()` outside tests; Python: bare `except:`; Go: unchecked or discarded (`_ =`) errors, `panic(` outside `_test.go`, `main` and `init`; JavaScript/TypeScript: empty or swallowing `catch`), file size (> 500 lines), comment quality (docstrings must say WHAT, not HOW), and reusability (duplicated logic that should be one shared function). Writes a ranked `CODE_QUALITY.md` in the target repo root. Never modifies code.
 
 ### /quality-improve
 
@@ -42,15 +43,17 @@ The plugin ships six agents (developer, developer-heavy, code-reviewer, security
 
 ## Tools
 
-The skills use `radon`, `ruff`, and `vulture` for Python; `rust-code-analysis-cli`, `cargo clippy`, and `cargo check` for Rust; `eslint` and `jscpd` for JavaScript and TypeScript. When a tool is missing, the skill tells you the install command and asks whether to install it now; only on decline does it fall back to reading and estimating the metric by hand. `rust-code-analysis-cli` is needed for Rust compliance counts (the per-metric 🟢/🟡/🔴 breakdowns), so declining it leaves those counts estimated. The report lists which tools were used and which were missing, so you always know what "measured" means.
+The skills use `radon`, `ruff`, and `vulture` for Python; `rust-code-analysis-cli`, `cargo clippy`, and `cargo check` for Rust; `golangci-lint` (falling back to `go vet`) for Go; `eslint` and `jscpd` for JavaScript and TypeScript. When a tool is missing, the skill tells you the install command and asks whether to install it now; only on decline does it fall back to reading and estimating the metric by hand. `rust-code-analysis-cli` is needed for Rust compliance counts (the per-metric 🟢/🟡/🔴 breakdowns), so declining it leaves those counts estimated. The report lists which tools were used and which were missing, so you always know what "measured" means.
 
 For Python, `scripts/function_metrics.py` (stdlib-only, no install needed) measures every function's length, nesting depth, argument count, and comment presence directly via the AST, giving the compliance-count denominator for those metrics.
+
+For Go, `scripts/function_metrics.go` (stdlib only; needs Go) does the same. It is built once into a private `mktemp -d` directory with `GOTOOLCHAIN=local GOWORK=off GOFLAGS=` and the binary is run — never `go run` on repo paths.
 
 For JavaScript and TypeScript, `scripts/function_metrics.mjs` does the same — plus complexity — for both languages. It needs Node.js and the `typescript` package as a parser (pinned to `typescript@6`; version 7 dropped the parser API it uses).
 
 The npm tools install beside the skill, never in the target repo: `npm install --prefix "<skill dir>" --no-save --ignore-scripts eslint@9 typescript@6 typescript-eslint@8 jscpd@5`, and are then invoked by absolute path. Installing into the target repo would run that repo's own install scripts, and `npx` would let it substitute its own binaries.
 
-For Rust, `cargo clippy` and `cargo check` compile the target crate, so point the plugin at code you trust.
+For Rust, `cargo clippy` and `cargo check` compile the target crate, so point the plugin at code you trust. The same goes for Go: install `golangci-lint` with `brew install golangci-lint` or `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0`; it type-checks the target.
 
 The report's Metrics table shows a Status and Compliance column per metric (e.g. `🟢 95% pass` status with `🟢 39 · 🟡 2 · 🔴 2` compliance counts — 🟡 items count as passing, so 41/43 pass), a Marginal section listing functions/files close to a threshold with no finding, and a disclaimer paragraph noting which counts are measured versus estimated. Status reflects the whole row's compliance ratio and worst value against fixed bands, not just the single worst item, and each Status cell carries a short reason.
 
@@ -126,7 +129,7 @@ The agents are generic and need adjusting for your own project — its test comm
 
 `test-fixtures/` holds deliberately bad files per language (JavaScript and TypeScript have one each) with planted problems (high complexity, long functions, deep nesting, many arguments, duplication, dead code, error-handling smells, and poor comments). These files are **intentionally bad** to verify the skills find what they should. Do not use them as examples of good style.
 
-Verify the skills work: run `python3 test-fixtures/python/bad_code.py` or `cd test-fixtures/rust && cargo test` to confirm the fixtures self-check (the JavaScript/TypeScript fixtures are checked by `python3 -m pytest skills/quality-report/scripts/`), then run `/quality-report` against the fixtures and verify every planted problem appears in the report.
+Verify the skills work: run `python3 test-fixtures/python/bad_code.py` or `cd test-fixtures/rust && cargo test` to confirm the fixtures self-check (the Go and JavaScript/TypeScript fixtures are checked by `python3 -m pytest skills/quality-report/scripts/`), then run `/quality-report` against the fixtures and verify every planted problem appears in the report.
 
 ## Adding a language
 

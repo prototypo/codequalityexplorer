@@ -18,7 +18,7 @@ in the repo root. This skill changes NO code. It only reads and reports.
 | Argument count | > 5 | tool |
 | Code duplication | repeated blocks ≥ 5 lines | tool + judgment |
 | Dead code (uncalled functions) | any | tool |
-| Error-handling smells | Rust: `unwrap()`/`expect()` outside `#[cfg(test)]`; Python: bare `except:`; JS/TS: empty or swallowing `catch` | tool |
+| Error-handling smells | Rust: `unwrap()`/`expect()` outside `#[cfg(test)]`; Python: bare `except:`; JS/TS: empty or swallowing `catch`; Go: unchecked or discarded (`_ =`) error, `panic(` outside `_test.go`/`main`/`init` | tool |
 | File size | > 500 lines | tool |
 | Comment quality | for functions longer than 10 lines, comment/docstring must say WHAT, not HOW | judgment |
 | Reusability | duplicated logic that should be one shared function | judgment |
@@ -32,7 +32,7 @@ in the repo root. This skill changes NO code. It only reads and reports.
 | Ratio, no worst value | comment quality | ≥ 95% | ≥ 80% | < 80% |
 | Dead code | ratio of used functions over all functions | ≥ 98% | ≥ 95% | < 95% |
 | Error smells | occurrences per 1,000 lines (total lines = sum of file sizes) | ≤ 0.5 | ≤ 2 | > 2 |
-| Duplication | % of lines duplicated (JS/TS: jscpd `statistics.total.percentage`; Python/Rust: estimated from the step-5 sample, marked "estimated") | < 3% | < 5% | ≥ 5% |
+| Duplication | % of lines duplicated (JS/TS: jscpd `statistics.total.percentage`; Python/Rust/Go: estimated from the step-5 sample or dupl output, marked "estimated") | < 3% | < 5% | ≥ 5% |
 | Reusability | same Status and reason as duplication (same copies) | | | |
 
 "Ratio" = share of functions (files, for file size) that pass the
@@ -66,13 +66,14 @@ and 95% bands → `🟡 92.5% pass`.
    - Rust: `Cargo.toml` or any `*.rs` files.
    - JavaScript/TypeScript: `package.json`, `tsconfig.json`, or any
      `*.js`, `*.jsx`, `*.mjs`, `*.cjs`, `*.ts`, `*.tsx` files.
+   - Go: `go.mod` or any `*.go` files.
    If no supported language is found, tell the user and STOP. Write no report.
    If a language is present but has no reference file in `references/`, name it
    in the report summary as detected-but-unsupported.
 
 2. **Load the reference file** for each detected language:
    `references/python.md`, `references/rust.md`,
-   `references/javascript.md`. Follow its tool commands.
+   `references/javascript.md`, `references/go.md`. Follow its tool commands.
    For every tool that is not installed, record it in the "Tools missing"
    list.
 
@@ -86,12 +87,17 @@ and 95% bands → `🟡 92.5% pass`.
      NEVER in the target repo: `npm install` there runs that repo's own
      dependency install scripts, and the tools must then be invoked by
      absolute path so the repo cannot substitute its own binaries.
+   - `brew install golangci-lint` or `go install
+     github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0`
    If the user declines, use the reference file's fallback for that tool
    and mark the affected counts "estimated".
 
 4. **Measure everything, not just violations.** Run the tools per the
    reference files AND `scripts/function_metrics.py <paths>` (Python) or
-   `scripts/function_metrics.mjs <paths>` (JavaScript/TypeScript) to get
+   `scripts/function_metrics.mjs <paths>` (JavaScript/TypeScript) or the
+   binary built from `<skill dir>/scripts/function_metrics.go` per
+   `references/go.md` (Go; run with `GOTOOLCHAIN=local GOWORK=off`,
+   never `go run` on repo paths) to get
    per-function length, nesting, argument count, and comment-presence
    values for the whole code base.
 
@@ -111,8 +117,9 @@ and 95% bands → `🟡 92.5% pass`.
    Also record: **total lines** (the sum of file sizes, the denominator for
    the error-smells density), the **dead-function count** over all
    functions (the denominator for the dead-code ratio), and the
-   **duplicated-lines %** (from jscpd for JS/TS, estimated from the step 5
-   sample for Python/Rust). These feed the Status bands above.
+   **duplicated-lines %** (from jscpd for JS/TS, from dupl output for Go,
+   estimated from the step 5 sample for Python/Rust). These feed the Status
+   bands above.
 
 5. **Judgment pass.** Read every file that has a tool finding, plus up to 10
    of the largest remaining source files. Comment *presence* counts
@@ -127,8 +134,8 @@ and 95% bands → `🟡 92.5% pass`.
      or 2+ functions with near-identical bodies. Flag as one finding naming
      all copies and the shared function that should replace them.
    - Suppressed problems (Python `# noqa`, Rust `#[allow(...)]`, JS/TS
-     `// eslint-disable`, `// @ts-ignore`, `// @ts-expect-error`) still count:
-     report them, note the suppression.
+     `// eslint-disable`, `// @ts-ignore`, `// @ts-expect-error`, Go
+     `//nolint`) still count: report them, note the suppression.
 
 6. **Write `CODE_QUALITY.md`** in the target repo root using the template
    below. Rank findings worst first: order by (how far past the threshold,
@@ -173,7 +180,7 @@ on, not a bare violation count: dead code shows the ratio of used
 functions over all functions (e.g. `🟢 98% (412/420)`), error-handling
 smells show occurrences per 1,000 lines (e.g. `🟡 1.2 / 1k lines`), and
 duplication shows the duplicated-lines % (e.g. `🟢 1.8% (estimated)` for
-Python/Rust, `🟢 1.8%` for JS/TS).
+Python/Rust/Go, `🟢 1.8%` for JS/TS).
 
 Comment counts are parsed from every function in the code base; comment
 *quality* and the other judgment metrics (reusability, suppressed
@@ -185,9 +192,9 @@ Comment-quality compliance is denominated over functions longer than 10
 lines only; each function is 🟢 or 🔴 only (no per-item 🟡) — does it have a
 WHAT-comment or not — but the row's Status uses the Status bands above and
 can still read 🟡. The presence count comes from the `has_doc` field of
-`function_metrics.py`/`function_metrics.mjs` for every such function in the
-code base; comment *quality* (WHAT vs HOW) is judged only on the step 5
-sample, per the disclaimer above.
+`function_metrics.py`/`function_metrics.mjs`/`function_metrics.go` for every
+such function in the code base; comment *quality* (WHAT vs HOW) is judged
+only on the step 5 sample, per the disclaimer above.
 
 ## Distribution
 
