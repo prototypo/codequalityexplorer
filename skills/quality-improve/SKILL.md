@@ -89,7 +89,11 @@ one.
        explicit match returning a sensible error; replace bare `except:`
        with the narrowest exception type the body can actually raise; for an
        empty or swallowing JS/TS `catch`, handle the error narrowly, rethrow
-       it, or log it with an explanation — never silently swallow it.
+       it, or log it with an explanation — never silently swallow it; for an
+       ignored Go error (bare call or `_ =`), check it and return it
+       (wrapped with `fmt.Errorf("...: %w", err)`) or handle it; replace a
+       `panic(` outside `_test.go`, `main` and `init` by returning an
+       error.
      - Comment quality: rewrite the comment/docstring to state WHAT the
        function does and why a caller would use it. Delete step-by-step HOW
        narration.

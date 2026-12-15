@@ -1,0 +1,30 @@
+# golangci-lint v2 config for the quality-report skill. Shipped beside the skill so the
+# target repo's own .golangci.yml is never read or touched (pass it with --config).
+version: "2"
+run:
+  relative-path-mode: wd
+issues:
+  uniq-by-line: false
+  max-issues-per-linter: 0
+  max-same-issues: 0
+linters:
+  default: none
+  enable:
+    - gocyclo
+    - funlen
+    - nestif
+    - dupl
+    - unused
+    - errcheck
+  settings:
+    gocyclo:
+      min-complexity: 10
+    funlen:
+      lines: 50
+      statements: -1
+    nestif:
+      min-complexity: 4
+    dupl:
+      threshold: 30
+    errcheck:
+      check-blank: true
